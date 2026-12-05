@@ -24,7 +24,7 @@ Open http://localhost:8000. Add `?tier=high`, `?tier=medium` or `?tier=low` to l
 |---|---|
 | `index.html` | Content and semantic markup |
 | `styles.css` | Design tokens, layout, breakpoints (600px, 1024px) |
-| `js/ui.js` | Loader, menu, form, cursor, sound |
+| `js/ui.js` | Loader, menu, form, cursor |
 | `js/scene.js` | Shaders, camera, performance tiers |
 
 ## Engineering decisions

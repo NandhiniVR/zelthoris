@@ -175,35 +175,4 @@
     });
   }
 
-  /* Ambient sound: generated with Web Audio, off by default */
-  let audio, master;
-  const soundBtn = $('sound');
-  soundBtn.addEventListener('click', () => {
-    const on = soundBtn.getAttribute('aria-pressed') !== 'true';
-    if (!audio) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) { soundBtn.hidden = true; return; }
-      audio = new Ctx();
-      master = audio.createGain();
-      master.gain.value = 0;
-      const filter = audio.createBiquadFilter();
-      filter.frequency.value = 420;
-      filter.connect(master).connect(audio.destination);
-      [110, 110.7, 164.8, 220.4].forEach((hz) => {
-        const osc = audio.createOscillator();
-        osc.type = 'triangle';
-        osc.frequency.value = hz;
-        osc.connect(filter);
-        osc.start();
-      });
-    }
-    audio.resume();
-    master.gain.setTargetAtTime(on ? .05 : 0, audio.currentTime, .5);
-    soundBtn.setAttribute('aria-pressed', on);
-    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (!audio) return;
-    if (document.hidden) audio.suspend(); else audio.resume();
-  });
 })();

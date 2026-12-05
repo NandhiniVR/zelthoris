@@ -121,7 +121,6 @@ footer { text-align: center; font-size: .85rem; color: var(--muted); text-shadow
 /* ---------- Floating controls ---------- */
 .dock { position: fixed; z-index: 50; left: calc(var(--pad) + var(--safe-l)); right: calc(var(--pad) + var(--safe-r)); bottom: calc(.75rem + var(--safe-b)); display: flex; justify-content: space-between; pointer-events: none; }
 .dock button { pointer-events: auto; min-height: 44px; padding: 0 1rem; border-radius: 999px; font-size: .8rem; }
-#sound { margin-left: auto; }
 
 /* ---------- Custom cursor (fine pointers only) ---------- */
 .cursor { position: fixed; z-index: 130; top: 0; left: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 1px solid var(--green); border-radius: 50%; box-shadow: 0 0 14px var(--green), inset 0 0 8px rgba(0, 255, 156, .6); pointer-events: none; opacity: 0; transition: width .2s, height .2s, margin .2s, opacity .2s; }
