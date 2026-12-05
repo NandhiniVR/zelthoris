@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03060a">
+<meta name="description" content="ZELTHORIS is a fictional technology company building AI solutions, intelligent automation and digital products.">
+<title>ZELTHORIS | Creative Digital Experiences</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2303060a'/%3E%3Cpath d='M9 9h14L9 23h14' fill='none' stroke='%2300ff9c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Outfit:wght@200;300&display=swap" media="print" onload="this.media='all'">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/index.js",
+    "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/ScrollTrigger.js",
+    "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.mjs"
+  }
+}
+</script>
+<style>
+/* ---------- Tokens: swap colours here and in CONFIG ---------- */
+:root {
+  --bg: #03060a;
+  --green: #00ff9c;
+  --neon: #39ff14;
+  --cyan: #00e5ff;
+  --text: #eafff6;
+  --muted: #b4ccc4;
+  --line: rgba(255, 255, 255, .15);
+  --glass: rgba(3, 12, 16, .74);
+  --pad: 5vw;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: hidden; overflow-x: clip; }
+body { color: var(--text); font: 400 1rem/1.6 Inter, system-ui, sans-serif; }
+body.menu-open { overflow: hidden; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+ul { list-style: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 120; top: -100px; left: 1rem; min-height: 44px; display: flex; align-items: center; padding: 0 1rem; background: var(--green); color: var(--bg); border-radius: 8px; }
+.skip:focus { top: calc(.5rem + var(--safe-t)); }
+
+/* ---------- Background layers ---------- */
+#scene, .fallback, .grain, .shade { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
+#scene { z-index: -3; display: block; }
+.shade { z-index: -2; background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(3, 6, 10, .75) 100%); }
+.fallback { z-index: -4; display: none; background:
+  radial-gradient(circle at 50% 45%, #f2fff6 0, #39ff14 1.5%, rgba(0, 255, 156, .35) 7%, transparent 24%),
+  radial-gradient(ellipse 70% 9% at 50% 76%, rgba(0, 255, 156, .35), transparent 70%),
+  radial-gradient(ellipse 7% 42% at 24% 52%, rgba(0, 229, 255, .25), transparent 70%),
+  radial-gradient(ellipse 6% 36% at 76% 50%, rgba(57, 255, 20, .2), transparent 70%),
+  radial-gradient(ellipse 100% 70% at 50% 60%, rgba(0, 90, 105, .35), transparent 70%),
+  var(--bg); }
+.no-webgl .fallback { display: block; }
+.no-webgl #scene { display: none; }
+.grain { z-index: 40; opacity: .04; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ---------- Glass ---------- */
+.glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .menu { background: rgba(3, 12, 16, .94) !important; }
+}
+
+/* ---------- Header ---------- */
+.top { position: fixed; z-index: 60; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: calc(.75rem + var(--safe-t)) calc(var(--pad) + var(--safe-r)) .75rem calc(var(--pad) + var(--safe-l)); }
+.brand { display: flex; flex-direction: column; justify-content: center; min-height: 44px; font: 400 .72rem/1.5 'JetBrains Mono', ui-monospace, monospace; text-shadow: 0 0 12px var(--bg); }
+.brand b { font-weight: 400; color: var(--green); font-size: .85rem; }
+.brand .sep { display: none; }
+.nav { display: none; border-radius: 999px; padding: 4px; }
+.nav a { display: flex; align-items: center; min-height: 44px; padding: 0 1.15rem; border-radius: 999px; font-size: .9rem; }
+.nav a:hover { background: rgba(0, 255, 156, .12); }
+.menu-btn { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-size: .9rem; }
+.menu { position: fixed; z-index: 55; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(3, 8, 12, .82); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); overflow-y: auto; padding: 5rem 1rem calc(2rem + var(--safe-b)); }
+.menu ul { text-align: center; margin: auto; }
+.menu a { display: flex; align-items: center; justify-content: center; min-height: 64px; min-width: 12rem; font: 200 2.4rem Outfit, system-ui, sans-serif; }
+
+/* ---------- Sections ---------- */
+main { position: relative; z-index: 1; }
+.panel { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.5rem; padding: calc(5.5rem + var(--safe-t)) calc(var(--pad) + var(--safe-r)) calc(5.5rem + var(--safe-b)) calc(var(--pad) + var(--safe-l)); }
+.hero { justify-content: flex-end; text-align: center; }
+h1 { font: 200 clamp(2.2rem, 7vw, 6rem)/1.08 Outfit, system-ui, sans-serif; letter-spacing: -.01em; max-width: 14ch; text-shadow: 0 0 24px var(--bg), 0 0 6px var(--bg); }
+h1 .word { display: inline-block; white-space: nowrap; }
+h1 .char { display: inline-block; }
+.js h1 .char { opacity: 0; transform: translateY(.35em); filter: blur(6px); transition: opacity .7s, transform .7s, filter .7s; transition-delay: calc(var(--i) * 45ms); }
+.js h1.show .char { opacity: 1; transform: none; filter: none; }
+h2 { font: 300 clamp(1.6rem, 4vw, 2.6rem)/1.15 Outfit, system-ui, sans-serif; margin-bottom: .75rem; }
+h3 { font: 300 1.35rem/1.2 Outfit, system-ui, sans-serif; margin-bottom: .5rem; }
+.card { --rx: 0deg; --ry: 0deg; width: 90vw; max-width: 30rem; padding: 1.5rem; border-radius: 22px; box-shadow: 0 0 0 1px rgba(0, 255, 156, .08), 0 0 36px rgba(0, 255, 156, .14), inset 0 0 30px rgba(0, 229, 255, .05); transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .2s ease-out, border-color .3s; }
+.card p { color: var(--muted); max-width: 42ch; }
+.hero .card { text-align: left; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 1.1rem; padding: 0 1.4rem; border-radius: 999px; border: 1px solid var(--green); background: var(--green); color: #02130c; font-weight: 600; }
+.btn:hover { background: var(--neon); border-color: var(--neon); }
+.btn.ghost { background: transparent; color: var(--text); border-color: rgba(0, 255, 156, .5); }
+.btn.ghost:hover { background: rgba(0, 255, 156, .14); }
+.head { text-align: center; text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg); }
+.works { display: flex; gap: .9rem; width: calc(100% + 2 * var(--pad)); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: .5rem var(--pad) 1rem; scrollbar-width: none; }
+.works::-webkit-scrollbar { display: none; }
+.works li { flex: 0 0 min(82vw, 21rem); scroll-snap-align: center; display: flex; }
+.works .card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.works .btn { margin-top: auto; }
+.works p { margin-bottom: 1.1rem; }
+.hint { font-size: .85rem; color: var(--muted); }
+
+/* ---------- Form ---------- */
+form { display: grid; gap: .75rem; margin-top: 1.25rem; }
+label { display: grid; gap: .25rem; font-size: .9rem; }
+input, textarea { width: 100%; min-height: 48px; padding: .65rem .8rem; background: rgba(0, 0, 0, .5); border: 1px solid #5d7a71; border-radius: 12px; font-size: 1rem; }
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: #ff9b9b; }
+.error { color: #ffb0b0; font-size: .85rem; min-height: 0; }
+form .btn { margin-top: .25rem; }
+#status { min-height: 1.6em; color: var(--green); font-size: .9rem; }
+footer { text-align: center; font-size: .85rem; color: var(--muted); text-shadow: 0 0 10px var(--bg); }
+
+/* ---------- Floating controls ---------- */
+.dock { position: fixed; z-index: 50; left: calc(var(--pad) + var(--safe-l)); right: calc(var(--pad) + var(--safe-r)); bottom: calc(.75rem + var(--safe-b)); display: flex; justify-content: space-between; pointer-events: none; }
+.dock button { pointer-events: auto; min-height: 44px; padding: 0 1rem; border-radius: 999px; font-size: .8rem; }
+#sound { margin-left: auto; }
+
+/* ---------- Custom cursor (fine pointers only) ---------- */
+.cursor { position: fixed; z-index: 130; top: 0; left: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 1px solid var(--green); border-radius: 50%; box-shadow: 0 0 14px var(--green), inset 0 0 8px rgba(0, 255, 156, .6); pointer-events: none; opacity: 0; transition: width .2s, height .2s, margin .2s, opacity .2s; }
+.has-cursor, .has-cursor a, .has-cursor button { cursor: none; }
+.has-cursor .cursor.on { opacity: 1; }
+.cursor.big { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+
+/* ---------- Loader ---------- */
+.loader { position: fixed; z-index: 100; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: var(--bg); font-family: 'JetBrains Mono', ui-monospace, monospace; transition: opacity .6s, visibility .6s; }
+.js .loader { display: flex; }
+.loader .bar { width: min(60vw, 18rem); height: 1px; background: rgba(255, 255, 255, .15); }
+.loader .bar i { display: block; height: 100%; background: var(--green); box-shadow: 0 0 10px var(--green); transform-origin: left; transform: scaleX(0); }
+.loader.done { opacity: 0; visibility: hidden; }
+.flash { position: fixed; z-index: 99; inset: 0; background: #dfffee; opacity: 0; pointer-events: none; }
+.flash.go { animation: flash .8s ease-out; }
+@keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+
+#contact { justify-content: flex-start; padding-top: 48vh; padding-top: 48dvh; }
+
+/* ---------- 600px and up ---------- */
+@media (min-width: 600px) {
+  :root { --glass: rgba(3, 14, 18, .6); }
+  .brand { flex-direction: row; align-items: center; gap: .6rem; }
+  .brand .sep { display: inline; }
+  .card { padding: 2rem; }
+  .works .card { padding: 1.5rem; }
+}
+/* ---------- 1024px and up ---------- */
+@media (min-width: 1024px) {
+  .nav { display: flex; }
+  .menu-btn, .menu { display: none; }
+  .hero { gap: 1.75rem; }
+  .hero h1 { max-width: none; }
+  .hero .card { display: flex; align-items: center; gap: 2rem; max-width: 46rem; padding: 1.25rem 1.5rem; }
+  .hero .card h2 { font-size: 1.35rem; margin-bottom: .25rem; }
+  .hero .card .btn { margin: 0; flex: none; }
+  #about { align-items: flex-start; padding-left: 8vw; }
+  #contact { justify-content: center; align-items: flex-end; padding-top: calc(5.5rem + var(--safe-t)); padding-right: 8vw; }
+  .works { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 70rem; overflow: visible; padding: 0; gap: 1.25rem; }
+  .works li { min-height: 17rem; }
+  .hint { display: none; }
+}
+@media (hover: hover) and (pointer: fine) { .card:hover { border-color: rgba(0, 255, 156, .45); } }
+
+/* ---------- Reduced motion: still scene, simple fades ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+  .card { transform: none; transition: opacity .3s; }
+  .js h1 .char { transform: none; filter: none; transition: opacity .6s; transition-delay: 0s; }
+  .cursor { display: none; }
+}
+</style>
+<noscript><style>.fallback { display: block; } .menu-btn, .dock { display: none; } .nav { display: flex; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="fallback" aria-hidden="true"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="shade" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="loader" id="loader" role="status" aria-label="Loading">
+  <span id="percent">0%</span>
+  <div class="bar"><i id="bar"></i></div>
+</div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#intro"><b data-brand>ZELTHORIS</b><span class="sep" aria-hidden="true">|</span><span>Creative Digital Experiences</span></a>
+  <nav class="nav glass" aria-label="Main">
+    <a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a>
+  </nav>
+  <button class="menu-btn glass" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+<nav class="menu" id="menu" aria-label="Mobile" hidden>
+  <ul>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<main id="main" tabindex="-1">
+  <section class="panel hero" id="intro" aria-labelledby="headline">
+    <h1 id="headline">Build what thinks ahead.</h1>
+    <article class="card glass">
+      <div>
+        <h2>Enter ZELTHORIS</h2>
+        <p>A fictional technology company for AI, automation and digital products. Scroll to travel through our universe.</p>
+      </div>
+      <a class="btn" href="#contact">Start a project</a>
+    </article>
+  </section>
+
+  <section class="panel" id="about" aria-labelledby="aboutTitle">
+    <article class="card glass">
+      <h2 id="aboutTitle">What we do</h2>
+      <p>We design AI solutions and intelligent automation around real workflows. Then we ship them as fast, clear digital products.</p>
+      <a class="btn" href="#work">See selected work</a>
+    </article>
+  </section>
+
+  <section class="panel" id="work" aria-labelledby="workTitle">
+    <div class="head">
+      <h2 id="workTitle">Selected work</h2>
+      <p class="hint">Swipe to see all three</p>
+    </div>
+    <ul class="works" tabindex="0" aria-label="Concept projects">
+      <li><article class="card glass"><h3>Signal Desk</h3><p>Concept: an AI assistant that sorts support requests and drafts replies for review.</p><a class="btn ghost" href="#contact" data-topic="Signal Desk">Ask about Signal Desk</a></article></li>
+      <li><article class="card glass"><h3>Flowline</h3><p>Concept: automation that moves orders between tools and flags exceptions early.</p><a class="btn ghost" href="#contact" data-topic="Flowline">Ask about Flowline</a></article></li>
+      <li><article class="card glass"><h3>Canopy</h3><p>Concept: a live dashboard that turns field sensor data into simple daily actions.</p><a class="btn ghost" href="#contact" data-topic="Canopy">Ask about Canopy</a></article></li>
+    </ul>
+  </section>
+
+  <section class="panel" id="contact" aria-labelledby="contactTitle">
+    <article class="card glass">
+      <h2 id="contactTitle">Contact</h2>
+      <p>Tell us what you want to build. This is a demo form, so nothing is sent or stored.</p>
+      <form id="form" novalidate>
+        <label>Name<input name="name" autocomplete="name" required aria-describedby="err-name"></label>
+        <p class="error" id="err-name"></p>
+        <label>Email<input name="email" type="email" autocomplete="email" required aria-describedby="err-email"></label>
+        <p class="error" id="err-email"></p>
+        <label>Message<textarea name="message" rows="3" required aria-describedby="err-message"></textarea></label>
+        <p class="error" id="err-message"></p>
+        <button class="btn" type="submit">Send message</button>
+        <p id="status" role="status"></p>
+      </form>
+    </article>
+    <footer>© 2026 <span data-brand>ZELTHORIS</span>. A fictional company.</footer>
+  </section>
+</main>
+
+<div class="dock">
+  <button class="glass" id="motion" type="button" hidden>Enable motion</button>
+  <button class="glass" id="sound" type="button" aria-pressed="false">Sound off</button>
+</div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+
+<!-- Interface: runs even if the 3D libraries or WebGL fail -->
+<script>
+(() => {
+  const root = document.documentElement;
+  root.classList.add('js');
+  const $ = (id) => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  /* Headline: split into words, then letters. Screen readers get the whole sentence. */
+  const h1 = $('headline');
+  const text = h1.textContent.trim();
+  let index = 0;
+  const visual = document.createElement('span');
+  visual.setAttribute('aria-hidden', 'true');
+  text.split(' ').forEach((word, w) => {
+    if (w) visual.append(' ');
+    const wordEl = document.createElement('span');
+    wordEl.className = 'word';
+    for (const letter of word) {
+      const el = document.createElement('span');
+      el.className = 'char';
+      el.style.setProperty('--i', index++);
+      el.textContent = letter;
+      wordEl.append(el);
+    }
+    visual.append(wordEl);
+  });
+  const spoken = document.createElement('span');
+  spoken.className = 'sr-only';
+  spoken.textContent = text;
+  h1.replaceChildren(spoken, visual);
+
+  /* Loader */
+  let target = 10, shown = 0, finished = false, previous = performance.now();
+  window.setProgress = (value) => { target = Math.max(target, value); };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    $('loader').classList.add('done');
+    if (!reduced) $('flash').classList.add('go');
+    setTimeout(() => h1.classList.add('show'), reduced ? 100 : 1500);
+    dispatchEvent(new Event('loaded'));
+  };
+  const tick = () => {
+    if (finished) return;
+    // advance by elapsed time, so slow frames cannot stall the counter
+    const now = performance.now();
+    shown = Math.round(Math.min(target, shown + Math.max(2, (now - previous) / 8)));
+    previous = now;
+    $('percent').textContent = shown + '%';
+    $('bar').style.transform = `scaleX(${shown / 100})`;
+    if (shown >= 100) finish(); else setTimeout(tick, 16);
+  };
+  tick();
+  // safety net: only show the static backdrop if the scene never became ready
+  setTimeout(() => { if (!finished) { if (target < 100) root.classList.add('no-webgl'); finish(); } }, 12000);
+
+  /* Mobile menu */
+  const menuBtn = $('menuBtn'), menu = $('menu');
+  const setMenu = (open, restoreFocus) => {
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', open);
+    menuBtn.textContent = open ? 'Close' : 'Menu';
+    document.body.classList.toggle('menu-open', open);
+    $('main').inert = open;
+    document.querySelector('.dock').inert = open;
+    if (open) menu.querySelector('a').focus();
+    else if (restoreFocus) menuBtn.focus();
+  };
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) setMenu(false, true); });
+  matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+
+  /* In-page links (Lenis takes over on laptop when it loads) */
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+    const section = document.querySelector(link.getAttribute('href'));
+    if (!section) return;
+    e.preventDefault();
+    if (!menu.hidden) setMenu(false);
+    if (link.dataset.topic) $('form').elements.message.value = `I would like to know more about ${link.dataset.topic}.`;
+    if (window.lenis) window.lenis.scrollTo(section);
+    else section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    section.setAttribute('tabindex', '-1');
+    section.focus({ preventScroll: true });
+    history.replaceState(null, '', link.getAttribute('href'));
+  });
+
+  /* Form validation */
+  const form = $('form');
+  const rules = {
+    name: (v) => v.length >= 2 ? '' : 'Enter your name (at least 2 characters).',
+    email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter a valid email address.',
+    message: (v) => v.length >= 10 ? '' : 'Write at least 10 characters.',
+  };
+  const check = (field) => {
+    const message = rules[field.name](field.value.trim());
+    field.setAttribute('aria-invalid', Boolean(message));
+    $('err-' + field.name).textContent = message;
+    return !message;
+  };
+  form.addEventListener('input', (e) => {
+    $('status').textContent = '';
+    if (e.target.getAttribute('aria-invalid') === 'true') check(e.target);
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const invalid = Object.keys(rules).map((n) => form.elements[n]).filter((f) => !check(f));
+    if (invalid.length) {
+      $('status').textContent = 'Fix the highlighted fields.';
+      invalid[0].focus();
+      return;
+    }
+    form.reset();
+    Object.keys(rules).forEach((n) => form.elements[n].removeAttribute('aria-invalid'));
+    $('status').textContent = 'Message checked. Demo only, nothing was sent.';
+  });
+
+  /* Custom cursor and card tilt: laptop only */
+  if (fine && !reduced) {
+    root.classList.add('has-cursor');
+    const cursor = $('cursor');
+    addEventListener('pointermove', (e) => {
+      cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      cursor.classList.add('on');
+      cursor.classList.toggle('big', Boolean(e.target.closest('a, button')));
+    });
+    root.addEventListener('mouseleave', () => cursor.classList.remove('on'));
+    document.querySelectorAll('.card').forEach((card) => {
+      if (card.querySelector('form')) return; // keep form fields steady
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - .5) * 7}deg`);
+        card.style.setProperty('--rx', `${(.5 - (e.clientY - r.top) / r.height) * 7}deg`);
+      });
+      card.addEventListener('pointerleave', () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); });
+    });
+  }
+
+  /* Ambient sound: generated with Web Audio, off by default */
+  let audio, master;
+  const soundBtn = $('sound');
+  soundBtn.addEventListener('click', () => {
+    const on = soundBtn.getAttribute('aria-pressed') !== 'true';
+    if (!audio) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { soundBtn.hidden = true; return; }
+      audio = new Ctx();
+      master = audio.createGain();
+      master.gain.value = 0;
+      const filter = audio.createBiquadFilter();
+      filter.frequency.value = 420;
+      filter.connect(master).connect(audio.destination);
+      [110, 110.7, 164.8, 220.4].forEach((hz) => {
+        const osc = audio.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = hz;
+        osc.connect(filter);
+        osc.start();
+      });
+    }
+    audio.resume();
+    master.gain.setTargetAtTime(on ? .05 : 0, audio.currentTime, .5);
+    soundBtn.setAttribute('aria-pressed', on);
+    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!audio) return;
+    if (document.hidden) audio.suspend(); else audio.resume();
+  });
+})();
+</script>
+
+<!-- 3D scene -->
+<script type="module">
+/* ---------- Swap these ---------- */
+const CONFIG = {
+  logoText: 'Z',
+  colors: { green: '#00ff9c', neon: '#39ff14', cyan: '#00e5ff', bg: '#03060a', fog: '#06303a' },
+  tiers: {
+    high:   { count: 80000, ratio: 2,   bloom: 0.65, alpha: 0.46, size: 1.9 },
+    medium: { count: 30000, ratio: 1.5, bloom: 0.5,  alpha: 0.95, size: 3.1 },
+    low:    { count: 12000, ratio: 1,   bloom: 0,    alpha: 1,    size: 4 },
+  },
+};
+
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(pointer: coarse)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const canvas = document.getElementById('scene');
+
+function detectTier() {
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = navigator.deviceMemory; // not available in Safari or Firefox
+  const shortSide = Math.min(screen.width, screen.height);
+  if (cores < 4 || (memory && memory < 4)) return 'low';
+  if (!touch) return shortSide >= 700 ? 'high' : 'medium';
+  return cores >= 6 || shortSide >= 700 || !memory ? 'medium' : 'low';
+}
+
+function fail(error) {
+  console.warn('3D scene unavailable, showing static backdrop.', error);
+  root.classList.add('no-webgl');
+  window.setProgress(100);
+}
+
+async function start() {
+  const probe = document.createElement('canvas');
+  if (!(probe.getContext('webgl2'))) throw new Error('WebGL 2 not supported');
+
+  const THREE = await import('three');
+  window.setProgress(45);
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
+  ]);
+  window.setProgress(70);
+
+  THREE.ColorManagement.enabled = false;
+  // add ?tier=high|medium|low to the URL to lock a tier while testing
+  const forced = new URLSearchParams(location.search).get('tier');
+  const locked = Object.hasOwn(CONFIG.tiers, forced);
+  let tierName = locked ? forced : detectTier();
+  let tier = CONFIG.tiers[tierName];
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.setClearColor(CONFIG.colors.bg);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
+
+  /* ----- Particle shapes ----- */
+  const COUNT = tier.count;
+  const rand = (a = 1, b = 0) => b + Math.random() * (a - b);
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+
+  function forest(a, i) {
+    const pick = Math.random();
+    if (pick < 0.62) {                       // swirling columns
+      const col = Math.floor(rand(11));
+      const base = col / 11 * Math.PI * 2 + 0.25;
+      const radius = 4.3 + (col % 3) * 1.1;
+      const h = Math.random();
+      const swirl = h * 7 + col + rand(Math.PI * 2) * 0.12 + (i % 3) * 2.1;
+      const width = 0.18 + Math.pow(h, 4) * 1.4 + Math.pow(1 - h, 6) * 0.6;
+      a.set([Math.cos(base) * radius + Math.cos(swirl) * width + gauss() * 0.12, -3 + h * (6 + col % 4),
+             Math.sin(base) * radius + Math.sin(swirl) * width + gauss() * 0.12], i * 3);
+    } else if (pick < 0.84) {                // ground ring
+      const t = rand(Math.PI * 2);
+      const r = (Math.random() < 0.6 ? 3 : 6.4) + gauss() * 0.45;
+      a.set([Math.cos(t) * r, -3 + gauss() * 0.12, Math.sin(t) * r], i * 3);
+    } else {                                 // nebula dust
+      a.set([gauss() * 14, gauss() * 7 + 0.5, gauss() * 14], i * 3);
+    }
+  }
+  function sphere(a, i) {
+    const y = rand(1, -1), t = rand(Math.PI * 2), s = Math.sqrt(1 - y * y);
+    const r = Math.random() < 0.85 ? 3.4 + gauss() * 0.12 : 3.4 + rand(2.2);
+    a.set([Math.cos(t) * s * r, y * r, Math.sin(t) * s * r], i * 3);
+  }
+  function tunnel(a, i) {
+    const z = rand(12, -30), t = rand(Math.PI * 2);
+    const r = 3.6 + Math.sin(z * 0.9) * 0.55 + Math.sin(t * 5 + z * 0.4) * 0.3 + gauss() * 0.12;
+    a.set([Math.cos(t) * r, Math.sin(t) * r, z], i * 3);
+  }
+  function logoPoints(label) {
+    const size = 200, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `700 ${Math.min(170, 260 / label.length)}px system-ui, Arial, sans-serif`;
+    g.fillText(label, size / 2, size / 2);
+    const data = g.getImageData(0, 0, size, size).data, points = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (data[(y * size + x) * 4 + 3] > 128) points.push([x, y]);
+    return points;
+  }
+
+  const forestA = new Float32Array(COUNT * 3), sphereA = new Float32Array(COUNT * 3);
+  const tunnelA = new Float32Array(COUNT * 3), logoA = new Float32Array(COUNT * 3);
+  const seeds = new Float32Array(COUNT);
+  const logo = logoPoints(CONFIG.logoText);
+  for (let i = 0; i < COUNT; i++) {
+    forest(forestA, i); sphere(sphereA, i); tunnel(tunnelA, i);
+    if (logo.length && Math.random() < 0.88) {
+      const [x, y] = logo[Math.floor(rand(logo.length))];
+      logoA.set([(x - 100 + Math.random()) * 0.05, (100 - y + Math.random()) * 0.05, gauss() * 0.35], i * 3);
+    } else {
+      logoA.set([gauss() * 16, gauss() * 10, gauss() * 8 - 4], i * 3);
+    }
+    seeds[i] = Math.random();
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(forestA, 3));
+  geometry.setAttribute('aSphere', new THREE.BufferAttribute(sphereA, 3));
+  geometry.setAttribute('aTunnel', new THREE.BufferAttribute(tunnelA, 3));
+  geometry.setAttribute('aLogo', new THREE.BufferAttribute(logoA, 3));
+  geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+
+  const color = (hex) => new THREE.Color(hex);
+  const uniforms = {
+    uTime: { value: 0 }, uMorph: { value: 0 }, uSize: { value: 1 }, uGlow: { value: 1 },
+    uPointer: { value: new THREE.Vector2(9, 9) }, uForce: { value: 0 }, uAspect: { value: 1 },
+    uGreen: { value: color(CONFIG.colors.green) }, uNeon: { value: color(CONFIG.colors.neon) },
+    uCyan: { value: color(CONFIG.colors.cyan) }, uFog: { value: color(CONFIG.colors.fog) },
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */`
+      attribute vec3 aSphere, aTunnel, aLogo;
+      attribute float aSeed;
+      uniform float uTime, uMorph, uSize, uForce, uAspect, uGlow;
+      uniform vec2 uPointer;
+      uniform vec3 uGreen, uNeon, uCyan, uFog;
+      varying vec3 vColor;
+      varying float vAlpha;
+
+      // Curl of a trigonometric vector potential: a divergence-free, fluid-like flow.
+      vec3 curl(vec3 p, float t) {
+        vec3 a = vec3(sin(p.z + t) + cos(p.y - t * .7), sin(p.x + t * .8) + cos(p.z + t * .5), sin(p.y - t * .6) + cos(p.x + t));
+        p = p.yzx * 2.1;
+        vec3 b = vec3(sin(p.z - t) + cos(p.y + t), sin(p.x + t) + cos(p.z - t), sin(p.y + t) + cos(p.x - t));
+        return a + b * .35;
+      }
+
+      void main() {
+        float m = clamp(uMorph, 0.0, 3.0);
+        // each particle starts its journey at a slightly different moment
+        float stage = min(floor(m), 2.0);
+        float k = smoothstep(aSeed * .35, .65 + aSeed * .35, m - stage);
+        vec3 from = stage < .5 ? position : stage < 1.5 ? aSphere : aTunnel;
+        vec3 to = stage < .5 ? aSphere : stage < 1.5 ? aTunnel : aLogo;
+        vec3 p = mix(from, to, k);
+        float logoCalm = smoothstep(2.0, 3.0, m);
+        p += curl(p * .55 + aSeed, uTime * .35) * mix(.16 + sin(k * 3.14159) * .5, .06, logoCalm);
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+
+        // pointer or finger pushes particles away in screen space
+        vec2 d = gl_Position.xy / gl_Position.w - uPointer;
+        d.x *= uAspect;
+        float push = (1.0 - smoothstep(0.0, .34, length(d))) * uForce;
+        vec2 dir = normalize(d + .0001);
+        dir.x /= uAspect;
+        gl_Position.xy += dir * push * .16 * gl_Position.w;
+
+        float depth = -mv.z;
+        float fog = smoothstep(7.0, 34.0, depth);
+        vec3 c = mix(uGreen, uNeon, step(.62, aSeed));
+        c = mix(c, uCyan, step(.86, aSeed));
+        vColor = mix(c, uFog, fog) + push * .5;
+        vAlpha = (.5 + .5 * fract(aSeed * 17.0)) * (1.0 - fog * .55) * smoothstep(.4, 2.5, depth) * uGlow;
+        gl_PointSize = min(uSize * (.6 + fract(aSeed * 7.0)) * (11.0 / max(depth, .5)), 40.0);
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - .5) * 2.0;
+        if (d > 1.0) discard;
+        gl_FragColor = vec4(vColor, pow(1.0 - d, 1.6) * vAlpha);
+      }`,
+  });
+  const particles = new THREE.Points(geometry, material);
+  particles.frustumCulled = false;
+  scene.add(particles);
+
+  /* ----- Soft sprites: core, fog and the fake bloom for the low tier ----- */
+  function glowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.18, 'rgba(255,255,255,.65)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,.16)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+  const glow = glowTexture();
+  function sprite(hex, scale, opacity, x = 0, y = 0, z = 0) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: hex, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    s.scale.setScalar(scale);
+    s.position.set(x, y, z);
+    scene.add(s);
+    return s;
+  }
+  sprite(CONFIG.colors.fog, 38, 0.35, -9, -2, -12);
+  sprite(CONFIG.colors.fog, 32, 0.3, 11, 3, -9);
+  sprite(CONFIG.colors.fog, 30, 0.25, 2, -4, 11);
+  const core = sprite('#d9ffe9', 2.2, 1);
+  const halo = sprite(CONFIG.colors.green, 6, 0.4);
+
+  /* ----- Floating jellyfish ----- */
+  const jelly = new THREE.Group();
+  const bell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.36, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: color(CONFIG.colors.cyan) } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); n = normalMatrix * normal; v = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uColor; varying vec3 n; varying vec3 v; void main(){ float rim = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(uColor, .12 + pow(rim, 2.) * .85); }',
+    }),
+  );
+  jelly.add(bell);
+  const tentacleMaterial = new THREE.LineBasicMaterial({ color: CONFIG.colors.green, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const tentacles = Array.from({ length: 7 }, (_, i) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18 * 3), 3));
+    const line = new THREE.Line(g, tentacleMaterial);
+    line.userData.angle = i / 7 * Math.PI * 2;
+    line.frustumCulled = false;
+    jelly.add(line);
+    return line;
+  });
+  scene.add(jelly);
+  function animateJelly(t) {
+    jelly.position.set(1.65 + Math.sin(t * 0.4) * 0.25, 0.9 + Math.sin(t * 0.9) * 0.3, 1.2);
+    bell.scale.set(1 + Math.sin(t * 2) * 0.07, 1 - Math.sin(t * 2) * 0.1, 1 + Math.sin(t * 2) * 0.07);
+    for (const line of tentacles) {
+      const p = line.geometry.attributes.position, a = line.userData.angle;
+      for (let j = 0; j < 18; j++) {
+        const k = j / 17, wave = Math.sin(t * 2.4 - k * 6 + a) * 0.12 * k;
+        p.setXYZ(j, Math.cos(a) * (0.26 - k * 0.1) + wave, -0.05 - k * 0.95, Math.sin(a) * (0.26 - k * 0.1) + wave);
+      }
+      p.needsUpdate = true;
+    }
+  }
+
+  /* ----- Post processing ----- */
+  let composer = null, bloom = null, aberration = null;
+  function buildComposer() {
+    if (composer) { composer.passes.forEach((p) => p.dispose?.()); composer.dispose(); }
+    composer = bloom = aberration = null;
+    if (!tier.bloom) return;
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), tier.bloom, 0.5, 0.25);
+    composer.addPass(bloom);
+    if (fine && !reduced) {
+      aberration = new ShaderPass({
+        uniforms: { tDiffuse: { value: null }, uAmount: { value: 0 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; uniform float uAmount; varying vec2 vUv; void main(){ vec2 o = (vUv - .5) * uAmount; gl_FragColor = vec4(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b, 1.); }',
+      });
+      composer.addPass(aberration);
+    }
+  }
+
+  /* ----- Sizing: camera pulls back on narrow screens so the scene fits ----- */
+  let width = 0, height = 0, distanceScale = 1;
+  function resize() {
+    width = canvas.clientWidth || innerWidth;
+    height = canvas.clientHeight || innerHeight;
+    const ratio = Math.min(devicePixelRatio || 1, tier.ratio);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    distanceScale = Math.max(1, Math.pow(1.1 / camera.aspect, 0.75));
+    uniforms.uAspect.value = camera.aspect;
+    uniforms.uSize.value = ratio * Math.max(0.7, Math.min(height / 850, 1.5)) * tier.size;
+    if (composer) {
+      composer.setPixelRatio(ratio);
+      composer.setSize(width, height);
+    }
+    camera.updateProjectionMatrix();
+    if (reduced) draw(0);
+  }
+  function applyTier(name) {
+    tierName = name;
+    tier = CONFIG.tiers[name];
+    geometry.setDrawRange(0, Math.min(COUNT, tier.count));
+    root.dataset.tier = name;
+    buildComposer();
+    resize();
+  }
+
+  /* ----- Input ----- */
+  const pointer = { x: 0, y: 0, force: 0, active: false };
+  const tilt = { x: 0, y: 0 };
+  function point(x, y) {
+    pointer.x = x / width * 2 - 1;
+    pointer.y = 1 - y / height * 2;
+    pointer.active = true;
+  }
+  if (!reduced) {
+    addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') point(e.clientX, e.clientY); });
+    document.documentElement.addEventListener('mouseleave', () => { pointer.active = false; });
+    // touch events keep firing while the page scrolls, pointer events do not
+    const onTouch = (e) => point(e.touches[0].clientX, e.touches[0].clientY);
+    addEventListener('touchstart', onTouch, { passive: true });
+    addEventListener('touchmove', onTouch, { passive: true });
+    addEventListener('touchend', () => { pointer.active = false; }, { passive: true });
+    addEventListener('touchcancel', () => { pointer.active = false; }, { passive: true });
+  }
+
+  /* Gyroscope parallax. iOS needs a permission prompt from a tap. */
+  const motionBtn = document.getElementById('motion');
+  if (touch && !reduced && 'DeviceOrientationEvent' in window && isSecureContext) {
+    motionBtn.hidden = false;
+    let base = null;
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    const onTilt = (e) => {
+      if (e.beta === null || e.gamma === null) return;
+      base ??= { beta: e.beta, gamma: e.gamma };
+      const angle = screen.orientation?.angle ?? window.orientation ?? 0;
+      let x = (e.gamma - base.gamma) / 25, y = (e.beta - base.beta) / 25;
+      if (angle === 90) [x, y] = [y, -x];
+      else if (angle === 270 || angle === -90) [x, y] = [-y, x];
+      tilt.x = clamp(x);
+      tilt.y = clamp(y);
+    };
+    addEventListener('orientationchange', () => { base = null; });
+    motionBtn.addEventListener('click', async () => {
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function' &&
+            await DeviceOrientationEvent.requestPermission() !== 'granted') {
+          motionBtn.textContent = 'Motion blocked';
+          return;
+        }
+        addEventListener('deviceorientation', onTilt);
+        motionBtn.hidden = true;
+      } catch {
+        motionBtn.textContent = 'Motion unavailable';
+      }
+    });
+  }
+
+  /* ----- Scroll: morph value 0..3, one step per section ----- */
+  const steps = [0, 0, 0];
+  let morphTarget = 0, lenis = null;
+  try {
+    const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+    gsap.registerPlugin(ScrollTrigger);
+    ['about', 'work', 'contact'].forEach((id, i) => {
+      ScrollTrigger.create({
+        trigger: '#' + id, start: 'top bottom', end: 'top top',
+        onUpdate: (self) => { steps[i] = self.progress; morphTarget = steps[0] + steps[1] + steps[2]; },
+        onRefresh: (self) => { steps[i] = self.progress; morphTarget = steps[0] + steps[1] + steps[2]; },
+      });
+    });
+    if (fine && !reduced) {
+      try {
+        const { default: Lenis } = await import('lenis');
+        lenis = window.lenis = new Lenis({ lerp: 0.1 });
+        lenis.on('scroll', ScrollTrigger.update);
+        const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
+        requestAnimationFrame(raf);
+      } catch (error) { console.warn('Smooth scroll unavailable.', error); }
+    }
+    ScrollTrigger.refresh();
+    document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  } catch (error) {
+    console.warn('ScrollTrigger unavailable, using plain scroll position.', error);
+    addEventListener('scroll', () => { morphTarget = Math.min(3, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight) * 3); }, { passive: true });
+  }
+  window.setProgress(90);
+
+  /* ----- Camera flight: one key per section ----- */
+  const keys = [
+    { angle: 0,    lift: 0.5, radius: 12.5, glow: 1 },
+    { angle: 0.9,  lift: 2.2, radius: 11,   glow: 0.8 },
+    { angle: 0,    lift: 0,   radius: 8,    glow: 0.5 },
+    { angle: 0,    lift: 0,   radius: 14,   glow: 1 },
+  ];
+  let morph = 0, camX = 0, camY = 0, previousMorph = 0, shift = 0;
+  const mix = (a, b, t) => a + (b - a) * t;
+
+  function draw(dt) {
+    const time = uniforms.uTime.value;
+    const ease = (speed) => dt ? 1 - Math.exp(-dt * speed) : 1;
+    morph = reduced ? 0 : mix(morph, morphTarget, ease(5));
+    uniforms.uMorph.value = morph;
+
+    const i = Math.min(2, Math.floor(morph)), t = THREE.MathUtils.smoothstep(morph - i, 0, 1);
+    const a = keys[i], b = keys[i + 1];
+    const angle = mix(a.angle, b.angle, t) + Math.sin(time * 0.1) * 0.06;
+    const radius = mix(a.radius, b.radius, t) * distanceScale;
+    const power = mix(a.glow, b.glow, t);
+
+    camX = mix(camX, touch ? tilt.x : pointer.active ? pointer.x : 0, ease(3));
+    camY = mix(camY, touch ? -tilt.y : pointer.active ? pointer.y : 0, ease(3));
+    camera.position.set(Math.sin(angle) * radius + camX * 1.1, mix(a.lift, b.lift, t) + camY * 0.7, Math.cos(angle) * radius);
+    // aim below the core in the hero, so it sits above the headline
+    const heroAim = -2 * (1 - THREE.MathUtils.smoothstep(morph, 0, 1));
+    const logoAim = width < 1024 ? -3.4 * THREE.MathUtils.smoothstep(morph, 2, 3) : 0;
+    camera.lookAt(0, (heroAim + logoAim) * distanceScale, 0);
+
+    // on wide screens, slide the final logo left so it sits beside the contact card
+    shift = width >= 1024 ? THREE.MathUtils.smoothstep(morph, 2, 3) * 0.21 : 0;
+    if (shift) camera.setViewOffset(width, height, width * shift, 0, width, height);
+    else camera.clearViewOffset();
+
+    const pulse = 1 + Math.sin(time * 1.6) * 0.1;
+    // the core dims where it would sit behind text
+    const dim = 1 - THREE.MathUtils.smoothstep(morph, 0.2, 3) * 0.8;
+    core.scale.setScalar(2.2 * pulse * (0.4 + dim * 0.6));
+    core.material.opacity = dim;
+    halo.scale.setScalar((tier.bloom ? 6 : 9) * pulse);
+    halo.material.opacity = (tier.bloom ? 0.35 : 0.55) * dim;
+    uniforms.uGlow.value = (0.45 + power * 0.55) * tier.alpha;
+    if (bloom) bloom.strength = tier.bloom * power * (0.95 + Math.sin(time * 1.6) * 0.05);
+    animateJelly(time);
+    jelly.visible = morph < 2.6;
+
+    pointer.force = mix(pointer.force, pointer.active ? 1 : 0, ease(6));
+    uniforms.uForce.value = pointer.force;
+    uniforms.uPointer.value.set(pointer.x, pointer.y);
+
+    if (aberration) {
+      const speed = Math.abs(morphTarget - morph) + Math.abs(morph - previousMorph) * 8;
+      aberration.uniforms.uAmount.value = mix(aberration.uniforms.uAmount.value, Math.min(speed * 0.012, 0.014), ease(8));
+    }
+    previousMorph = morph;
+    if (composer) composer.render(); else renderer.render(scene, camera);
+  }
+
+  /* ----- Loop with pause and FPS-based step down ----- */
+  let frame = 0, last = 0, onScreen = true, sample = null;
+  function loop(now) {
+    frame = requestAnimationFrame(loop);
+    const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
+    last = now;
+    uniforms.uTime.value += dt;
+    draw(dt);
+    if (sample) {
+      sample.start ??= now;
+      sample.frames++;
+      const elapsed = now - sample.start;
+      if (elapsed >= 3000) {
+        const fps = (sample.frames - 1) / elapsed * 1000;
+        sample = null;
+        if (fps < 45 && tierName !== 'low') {
+          applyTier(tierName === 'high' ? 'medium' : 'low');
+          sample = { frames: 0 }; // check the lighter tier too
+        }
+      }
+    }
+  }
+  function sync() {
+    const run = !reduced && onScreen && !document.hidden;
+    if (run && !frame) {
+      last = performance.now();
+      if (sample) sample = { frames: 0 };
+      frame = requestAnimationFrame(loop);
+    } else if (!run && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  }
+
+  applyTier(tierName);
+  new ResizeObserver(() => { if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); }).observe(canvas);
+  addEventListener('orientationchange', () => setTimeout(resize, 250));
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); }).observe(canvas);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onScreen = false; sync(); root.classList.add('no-webgl'); });
+
+  uniforms.uTime.value = 4;
+  draw(0);
+  root.classList.remove('no-webgl');
+  const beginSampling = () => { if (!reduced && !locked) sample = { frames: 0 }; };
+  if (document.getElementById('loader').classList.contains('done')) beginSampling();
+  else addEventListener('loaded', beginSampling, { once: true });
+  sync();
+  window.setProgress(100);
+}
+
+start().catch(fail);
+</script>
+</body>
+</html>
