@@ -130,7 +130,7 @@ async function start() {
 
   const color = (hex) => new THREE.Color(hex);
   const uniforms = {
-    uTime: { value: 0 }, uMorph: { value: 0 }, uSize: { value: 1 }, uGlow: { value: 1 },
+    uFlow: { value: touch ? 1.6 : 1 }, uTime: { value: 0 }, uMorph: { value: 0 }, uSize: { value: 1 }, uGlow: { value: 1 },
     uPointer: { value: new THREE.Vector2(9, 9) }, uForce: { value: 0 }, uAspect: { value: 1 },
     uGreen: { value: color(CONFIG.colors.green) }, uNeon: { value: color(CONFIG.colors.neon) },
     uCyan: { value: color(CONFIG.colors.cyan) }, uFog: { value: color(CONFIG.colors.fog) },
@@ -140,7 +140,7 @@ async function start() {
     vertexShader: /* glsl */`
       attribute vec3 aSphere, aTunnel, aLogo;
       attribute float aSeed;
-      uniform float uTime, uMorph, uSize, uForce, uAspect, uGlow;
+      uniform float uFlow, uTime, uMorph, uSize, uForce, uAspect, uGlow;
       uniform vec2 uPointer;
       uniform vec3 uGreen, uNeon, uCyan, uFog;
       varying vec3 vColor;
@@ -163,7 +163,7 @@ async function start() {
         vec3 to = stage < .5 ? aSphere : stage < 1.5 ? aTunnel : aLogo;
         vec3 p = mix(from, to, k);
         float logoCalm = smoothstep(2.0, 3.0, m);
-        p += curl(p * .55 + aSeed, uTime * .35) * mix(.16 + sin(k * 3.14159) * .5, .06, logoCalm);
+        p += curl(p * .55 + aSeed, uTime * .35 * uFlow) * mix(.16 * uFlow + sin(k * 3.14159) * .5, .06, logoCalm);
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
@@ -285,7 +285,8 @@ async function start() {
   function resize() {
     width = canvas.clientWidth || innerWidth;
     height = canvas.clientHeight || innerHeight;
-    const ratio = Math.min(devicePixelRatio || 1, tier.ratio);
+    // phones: fewer pixels to shade keeps the frame rate up
+    const ratio = Math.min(devicePixelRatio || 1, tier.ratio, touch ? 1.25 : tier.ratio);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -337,7 +338,7 @@ async function start() {
       if (e.beta === null || e.gamma === null) return;
       base ??= { beta: e.beta, gamma: e.gamma };
       const angle = screen.orientation?.angle ?? window.orientation ?? 0;
-      let x = (e.gamma - base.gamma) / 25, y = (e.beta - base.beta) / 25;
+      let x = (e.gamma - base.gamma) / 18, y = (e.beta - base.beta) / 18;
       if (angle === 90) [x, y] = [y, -x];
       else if (angle === 270 || angle === -90) [x, y] = [-y, x];
       tilt.x = clamp(x);
@@ -404,17 +405,17 @@ async function start() {
   function draw(dt) {
     const time = uniforms.uTime.value;
     const ease = (speed) => dt ? 1 - Math.exp(-dt * speed) : 1;
-    morph = reduced ? 0 : mix(morph, morphTarget, ease(5));
+    morph = reduced ? 0 : mix(morph, morphTarget, ease(touch ? 10 : 5));
     uniforms.uMorph.value = morph;
 
     const i = Math.min(2, Math.floor(morph)), t = THREE.MathUtils.smoothstep(morph - i, 0, 1);
     const a = keys[i], b = keys[i + 1];
-    const angle = mix(a.angle, b.angle, t) + Math.sin(time * 0.1) * 0.06;
+    const angle = mix(a.angle, b.angle, t) + Math.sin(time * (touch ? 0.25 : 0.1)) * (touch ? 0.14 : 0.06);
     const radius = mix(a.radius, b.radius, t) * distanceScale;
     const power = mix(a.glow, b.glow, t);
 
-    camX = mix(camX, touch ? tilt.x : pointer.active ? pointer.x : 0, ease(3));
-    camY = mix(camY, touch ? -tilt.y : pointer.active ? pointer.y : 0, ease(3));
+    camX = mix(camX, touch ? tilt.x * 1.6 : pointer.active ? pointer.x : 0, ease(touch ? 8 : 3));
+    camY = mix(camY, touch ? -tilt.y * 1.6 : pointer.active ? pointer.y : 0, ease(touch ? 8 : 3));
     camera.position.set(Math.sin(angle) * radius + camX * 1.1, mix(a.lift, b.lift, t) + camY * 0.7, Math.cos(angle) * radius);
     // aim below the core in the hero, so it sits above the headline
     const heroAim = -2 * (1 - THREE.MathUtils.smoothstep(morph, 0, 1));
@@ -438,7 +439,7 @@ async function start() {
     animateJelly(time);
     jelly.visible = morph < 2.6;
 
-    pointer.force = mix(pointer.force, pointer.active ? 1 : 0, ease(6));
+    pointer.force = mix(pointer.force, pointer.active ? 1 : 0, ease(touch ? 12 : 6));
     uniforms.uForce.value = pointer.force;
     uniforms.uPointer.value.set(pointer.x, pointer.y);
 
@@ -454,7 +455,7 @@ async function start() {
   let frame = 0, last = 0, onScreen = true, sample = null;
   function loop(now) {
     frame = requestAnimationFrame(loop);
-    const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
+    const dt = Math.min((now - last) / 1000 || 0.016, 0.1);
     last = now;
     uniforms.uTime.value += dt;
     draw(dt);

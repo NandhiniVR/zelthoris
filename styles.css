@@ -141,6 +141,14 @@ footer { text-align: center; font-size: .85rem; color: var(--muted); text-shadow
 
 #contact { justify-content: flex-start; padding-top: 48vh; padding-top: 48dvh; }
 
+/* Touch devices: blurring a moving canvas is costly, so use darker glass instead */
+@media (pointer: coarse) {
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(3, 12, 16, .84); }
+}
+
+/* Soft fade so scrolling text does not collide with the header */
+.top::before { content: ""; position: absolute; inset: 0 0 -1.5rem; z-index: -1; background: linear-gradient(var(--bg) 45%, transparent); pointer-events: none; }
+
 /* ---------- 600px and up ---------- */
 @media (min-width: 600px) {
   :root { --glass: rgba(3, 14, 18, .6); }
