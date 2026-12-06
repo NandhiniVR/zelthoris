@@ -452,13 +452,22 @@ async function start() {
   }
 
   /* ----- Loop with pause and FPS-based step down ----- */
-  let frame = 0, last = 0, onScreen = true, sample = null;
+  let frame = 0, last = 0, onScreen = true, sample = null, framesDrawn = 0;
   function loop(now) {
     frame = requestAnimationFrame(loop);
     const dt = Math.min((now - last) / 1000 || 0.016, 0.1);
     last = now;
     uniforms.uTime.value += dt;
-    draw(dt);
+    try {
+      draw(dt);
+      framesDrawn++;
+    } catch (error) {
+      console.warn('Render failed, showing static backdrop.', error);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      root.classList.add('no-webgl');
+      return;
+    }
     if (sample) {
       sample.start ??= now;
       sample.frames++;
@@ -489,8 +498,17 @@ async function start() {
   new ResizeObserver(() => { if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(resize, 250));
   document.addEventListener('visibilitychange', sync);
-  new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); }).observe(canvas);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onScreen = false; sync(); root.classList.add('no-webgl'); });
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); // allows the browser to restore the context
+    onScreen = false;
+    sync();
+    root.classList.add('no-webgl');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    onScreen = true;
+    root.classList.remove('no-webgl');
+    sync();
+  });
 
   uniforms.uTime.value = 4;
   draw(0);
@@ -499,6 +517,13 @@ async function start() {
   if (document.getElementById('loader').classList.contains('done')) beginSampling();
   else addEventListener('loaded', beginSampling, { once: true });
   sync();
+  // watchdog: if the loop never produced a frame, do not leave a blank canvas
+  setTimeout(() => {
+    if (!reduced && !document.hidden && !framesDrawn) {
+      console.warn('No frames drawn after 4 s, showing static backdrop.');
+      root.classList.add('no-webgl');
+    }
+  }, 4000);
   window.setProgress(100);
 }
 
