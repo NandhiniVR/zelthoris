@@ -283,8 +283,11 @@ async function start() {
   /* ----- Sizing: camera pulls back on narrow screens so the scene fits ----- */
   let width = 0, height = 0, distanceScale = 1;
   function resize() {
-    width = canvas.clientWidth || innerWidth;
-    height = canvas.clientHeight || innerHeight;
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    // a new tab can run this while the window has no size yet: wait, the loop retries
+    if (!w || !h) return;
+    width = w;
+    height = h;
     // phones: fewer pixels to shade keeps the frame rate up
     const ratio = Math.min(devicePixelRatio || 1, tier.ratio, touch ? 1.25 : tier.ratio);
     renderer.setPixelRatio(ratio);
@@ -455,6 +458,8 @@ async function start() {
   let frame = 0, last = 0, onScreen = true, sample = null, framesDrawn = 0;
   function loop(now) {
     frame = requestAnimationFrame(loop);
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); // also catches missed resize events
+    if (!width || !height) return;
     const dt = Math.min((now - last) / 1000 || 0.016, 0.1);
     last = now;
     uniforms.uTime.value += dt;
@@ -497,6 +502,8 @@ async function start() {
   applyTier(tierName);
   new ResizeObserver(() => { if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); }).observe(canvas);
   addEventListener('orientationchange', () => setTimeout(resize, 250));
+  addEventListener('resize', resize);
+  addEventListener('pageshow', resize);
   document.addEventListener('visibilitychange', sync);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); // allows the browser to restore the context
