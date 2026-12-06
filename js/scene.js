@@ -517,13 +517,20 @@ async function start() {
   if (document.getElementById('loader').classList.contains('done')) beginSampling();
   else addEventListener('loaded', beginSampling, { once: true });
   sync();
-  // watchdog: if the loop never produced a frame, do not leave a blank canvas
-  setTimeout(() => {
-    if (!reduced && !document.hidden && !framesDrawn) {
-      console.warn('No frames drawn after 4 s, showing static backdrop.');
-      root.classList.add('no-webgl');
-    }
-  }, 4000);
+  // Watchdog: if the page is visible but no frame was drawn since the last check,
+  // restart the loop. After several failed restarts, show the static backdrop.
+  let lastCount = -1, stalls = 0;
+  setInterval(() => {
+    if (reduced || document.hidden) return;
+    if (framesDrawn !== lastCount) { lastCount = framesDrawn; stalls = 0; return; }
+    stalls++;
+    console.warn(`Scene stalled (${stalls}), restarting.`);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    onScreen = true;
+    sync();
+    if (stalls >= 3 && !framesDrawn) root.classList.add('no-webgl');
+  }, 1500);
   window.setProgress(100);
 }
 
