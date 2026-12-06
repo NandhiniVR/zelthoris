@@ -4,7 +4,7 @@ const CONFIG = {
   logoText: 'Z',
   colors: { green: '#00ff9c', neon: '#39ff14', cyan: '#00e5ff', bg: '#03060a', fog: '#06303a' },
   tiers: {
-    high:   { count: 80000, ratio: 2,   bloom: 0.65, alpha: 0.46, size: 1.9 },
+    high:   { count: 80000, ratio: 1.5,   bloom: 0.65, alpha: 0.46, size: 1.9 },
     medium: { count: 30000, ratio: 1.5, bloom: 0.5,  alpha: 0.95, size: 3.1 },
     low:    { count: 12000, ratio: 1,   bloom: 0,    alpha: 1,    size: 4 },
   },
@@ -24,6 +24,23 @@ function detectTier() {
   if (!touch) return shortSide >= 700 ? 'high' : 'medium';
   return cores >= 6 || shortSide >= 700 || !memory ? 'medium' : 'low';
 }
+
+// What a manual refresh does, done automatically: reload once or twice if the scene dies.
+// The reason is kept so it can be printed after the reload.
+function recover(reason) {
+  try {
+    const tries = Number(sessionStorage.getItem('zeltRecover') || 0);
+    if (tries >= 2) return false;
+    sessionStorage.setItem('zeltRecover', tries + 1);
+    sessionStorage.setItem('zeltReason', reason);
+    location.reload();
+    return true;
+  } catch { return false; }
+}
+try {
+  const reason = sessionStorage.getItem('zeltReason');
+  if (reason) { console.warn('Scene was restarted automatically. Reason:', reason); sessionStorage.removeItem('zeltReason'); }
+} catch { /* storage unavailable */ }
 
 function fail(error) {
   console.warn('3D scene unavailable, showing static backdrop.', error);
@@ -471,6 +488,7 @@ async function start() {
       cancelAnimationFrame(frame);
       frame = 0;
       root.classList.add('no-webgl');
+      recover('render error: ' + error.message);
       return;
     }
     if (sample) {
@@ -510,6 +528,8 @@ async function start() {
     onScreen = false;
     sync();
     root.classList.add('no-webgl');
+    // the browser did not give the GPU context back in time: reload, like a manual refresh
+    setTimeout(() => { if (root.classList.contains('no-webgl') && !document.hidden) recover('webgl context lost'); }, 2500);
   });
   canvas.addEventListener('webglcontextrestored', () => {
     onScreen = true;
@@ -528,7 +548,7 @@ async function start() {
   // restart the loop. After several failed restarts, show the static backdrop.
   let lastCount = -1, stalls = 0;
   setInterval(() => {
-    if (reduced || document.hidden) return;
+    if (reduced || document.hidden || !width || !height) return; // nothing to draw yet
     if (framesDrawn !== lastCount) { lastCount = framesDrawn; stalls = 0; return; }
     stalls++;
     console.warn(`Scene stalled (${stalls}), restarting.`);
@@ -536,7 +556,10 @@ async function start() {
     frame = 0;
     onScreen = true;
     sync();
-    if (stalls >= 3 && !framesDrawn) root.classList.add('no-webgl');
+    if (stalls >= 4) {
+      root.classList.add('no-webgl');
+      recover('render loop stalled');
+    }
   }, 1500);
   window.setProgress(100);
 }
