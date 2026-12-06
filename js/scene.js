@@ -25,6 +25,9 @@ function detectTier() {
   return cores >= 6 || shortSide >= 700 || !memory ? 'medium' : 'low';
 }
 
+const SCENE_VERSION = 'scene-v6-pixel-check';
+console.info(SCENE_VERSION);
+
 // What a manual refresh does, done automatically: reload once or twice if the scene dies.
 // The reason is kept so it can be printed after the reload.
 function recover(reason) {
@@ -471,6 +474,25 @@ async function start() {
     if (composer) composer.render(); else renderer.render(scene, camera);
   }
 
+  /* ----- Blank-canvas check: read real pixels, whatever the cause ----- */
+  let nextCheck = 0, blankChecks = 0, pixels = null;
+  function checkCanvas(now) {
+    if (now < nextCheck) return;
+    nextCheck = now + 3000;
+    const gl = renderer.getContext();
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    if (!w || !h) return;
+    if (!pixels || pixels.length !== w * h * 4) pixels = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels); // valid right after a render
+    let lit = 0;
+    for (let i = 0; i < pixels.length; i += 32) if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 90) lit++;
+    blankChecks = lit < 15 ? blankChecks + 1 : 0;
+    if (blankChecks < 2) return;
+    console.warn('Blank canvas detected', { version: SCENE_VERSION, tier: tierName, lit, w, h, morph, morphTarget, aspect: camera.aspect, camera: camera.position.toArray(), lost: gl.isContextLost() });
+    if (!recover('blank canvas')) root.classList.add('no-webgl');
+    blankChecks = 0;
+  }
+
   /* ----- Loop with pause and FPS-based step down ----- */
   let frame = 0, last = 0, onScreen = true, sample = null, framesDrawn = 0;
   function loop(now) {
@@ -483,6 +505,7 @@ async function start() {
     try {
       draw(dt);
       framesDrawn++;
+      checkCanvas(now);
     } catch (error) {
       console.warn('Render failed, showing static backdrop.', error);
       cancelAnimationFrame(frame);
