@@ -475,10 +475,12 @@ async function start() {
   }
 
   /* ----- Blank-canvas check: read real pixels, whatever the cause ----- */
-  let nextCheck = 0, blankChecks = 0, pixels = null;
+  let nextCheck = 0, blankChecks = 0, checksDone = 0, pixels = null;
   function checkCanvas(now) {
+    if (!nextCheck) nextCheck = now + 800; // let the first frames settle
     if (now < nextCheck) return;
-    nextCheck = now + 3000;
+    // check every second at start, when failures happen, then every 3 s
+    nextCheck = now + (checksDone++ < 8 ? 1000 : 3000);
     const gl = renderer.getContext();
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     if (!w || !h) return;
